@@ -57,17 +57,21 @@ choose_defconfig()
 				"luckfox_lyra"
 				"luckfox_lyra_ultra"
 				"luckfox_lyra_zero-w"
-				"luckfox_lyra_pi")
+				"luckfox_lyra_pi"
+				"pgs_escreen_191_buildroot_emmc"
+				"pgs_escreen_229_buildroot_sdmmc")
 
 			local LF_BOOT_MEDIA=("sdmmc" "spinand" "emmc")
 			local LF_SYSTEM=("buildroot")
+
 			local cnt=0 space8="        "
 
 			local LUNCH_NUM=0
 			local HW_INDEX
+
 			echo "You're building on Linux"
-			echo -e "${C_GREEN} "${space8}Lunch menu...pick the Luckfox Lyra hardware version:"${C_NORMAL}"
-			echo -e "${C_GREEN} "${space8}选择 Luckfox Lyra 硬件版本:"${C_NORMAL}"
+			echo -e "${C_GREEN} "${space8}Lunch menu...pick the hardware version:"${C_NORMAL}"
+			echo -e "${C_GREEN} "${space8}选择硬件版本:"${C_NORMAL}"
 
 			echo "${space8}${space8}[${LUNCH_NUM}] RK3506G_Luckfox_Lyra / RK3506G_Luckfox_Lyra_Plus"
 			LUNCH_NUM=$((LUNCH_NUM + 1))
@@ -76,6 +80,10 @@ choose_defconfig()
 			echo "${space8}${space8}[${LUNCH_NUM}] RK3506B_Luckfox_Lyra_Zero_W"
 			LUNCH_NUM=$((LUNCH_NUM + 1))
 			echo "${space8}${space8}[${LUNCH_NUM}] RK3506B_Luckfox_Lyra_Pi / RK3506B_Luckfox_Lyra_Pi_W / Core3506"
+			LUNCH_NUM=$((LUNCH_NUM + 1))
+			echo "${space8}${space8}[${LUNCH_NUM}] EScreen 1.91 (eMMC boot / Buildroot)"
+			LUNCH_NUM=$((LUNCH_NUM + 1))
+			echo "${space8}${space8}[${LUNCH_NUM}] EScreen 2.29 (SD card boot / Buildroot)"
 			LUNCH_NUM=$((LUNCH_NUM + 1))
 			echo "${space8}${space8}[${LUNCH_NUM}] custom"
 
@@ -110,6 +118,16 @@ choose_defconfig()
 						return
 					fi
 				fi
+			fi
+
+			# EScreen 1.91/2.29 boot media is fixed by the board
+			# (eMMC / SD card): skip the boot-medium and system menus.
+			local ESCREEN_HW=("pgs_escreen_191_buildroot_emmc" "pgs_escreen_229_buildroot_sdmmc")
+			if [ ${#LF_HARDWARE[@]} -gt $HW_INDEX ] && \
+			   __IS_IN_ARRAY "${LF_HARDWARE[$HW_INDEX]}" "${ESCREEN_HW[@]}"; then
+				DEFCONFIG="${LF_HARDWARE[$HW_INDEX]}_defconfig"
+				switch_defconfig $DEFCONFIG
+				return
 			fi
 
 			# Get Boot Medium Version
