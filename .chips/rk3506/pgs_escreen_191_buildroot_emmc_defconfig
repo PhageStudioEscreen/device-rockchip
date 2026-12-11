@@ -10,7 +10,7 @@ RK_UBOOT_CFG="rk3506_pgs"
 RK_UBOOT_CFG_FRAGMENTS="rk3506_pgs_191"
 RK_UBOOT_SPL=y
 RK_KERNEL_CFG="rk3506_pgs_defconfig"
-RK_KERNEL_CFG_FRAGMENTS="rk3506-display.config"
+RK_KERNEL_CFG_FRAGMENTS="rk3506-pgs-display.config"
 RK_KERNEL_DTS_NAME="rk3506g-pgs-escreen-191"
 RK_BOOT_COMPRESSED=y
 # RK_RECOVERY is not set
