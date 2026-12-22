@@ -23,6 +23,14 @@ find "$TARGET_DIR/etc" "$TARGET_DIR/lib" "$TARGET_DIR/usr/bin" \
 
 $RK_RSYNC "$OVERLAY_DIR/usr" "$OVERLAY_DIR/etc" "$TARGET_DIR/"
 
+# EScreen owns screen idle. This overlay also runs for the packed extra
+# target, after Buildroot has staged its own input-event-daemon sample.
+# Leave non-EScreen images and the independent power key hooks untouched.
+if [ -x "$TARGET_DIR/usr/sbin/pgs-settingsd" ]; then
+    sed -i -E '/=[[:space:]]*vbetool[[:space:]]+dpms[[:space:]]+(on|off)[[:space:]]*$/d' \
+        "$TARGET_DIR/etc/input-event-daemon.conf"
+fi
+
 # Use inotifywait to monitor power state changes
 ensure_tools "$TARGET_DIR/usr/bin/inotifywait"
 
