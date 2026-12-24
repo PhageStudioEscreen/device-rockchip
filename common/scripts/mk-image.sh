@@ -4,7 +4,7 @@
 if [ -n "$RK_BUILDROOT_CFG" ]; then
     HOST_DIR="$RK_SDK_DIR/buildroot/output/$RK_BUILDROOT_CFG/host"
     export PATH=$HOST_DIR/usr/sbin:$HOST_DIR/usr/bin:$HOST_DIR/sbin:$HOST_DIR/bin:$PATH
-    echo "Using host tools in $HOST_DIR (except for mke2fs)"
+    echo "Using host tools in $HOST_DIR"
 else
     "$(dirname "$(realpath "$0")")/check-mkimage.sh"
 fi
@@ -126,15 +126,26 @@ check_host_tool()
 mkimage()
 {
     echo "Making $TARGET from $SRC_DIR with size(${SIZE_KB}KB)"
-    rm -rf $TARGET
+    rm -f -- "$TARGET" || return 1
 
     case $FS_TYPE in
         ext[234])
-            /sbin/mke2fs -t $FS_TYPE $TARGET -d $SRC_DIR -b 4096 ${SIZE_KB}K \
-                ${LABEL:+-L $LABEL} || return 1
+            # Match fakeroot's Buildroot libext2fs instead of forcing the
+            # system mke2fs, which may require a different library ABI.
+            local mke2fs_bin
+            local -a features=()
+            mke2fs_bin="$(command -v mke2fs || echo /sbin/mke2fs)"
+            # Match check-mkimage.sh: older recovery tools cannot check an
+            # ext4 image with the new e2fsprogs 1.47 defaults.
+            if [ "$FS_TYPE" = ext4 ] && [ -n "$RK_BUILDROOT_CFG" ] &&
+                grep -qw orphan_file "$HOST_DIR/etc/mke2fs.conf"; then
+                features=(-O '^metadata_csum_seed,^orphan_file')
+            fi
+            "$mke2fs_bin" "${features[@]}" -t "$FS_TYPE" "$TARGET" -d "$SRC_DIR" -b 4096 "${SIZE_KB}K" \
+                ${LABEL:+-L "$LABEL"} || return 1
 
             # Set max-mount-counts to 0, and disable the time-dependent checking.
-            tune2fs -c 0 -i 0 $TARGET
+            tune2fs -c 0 -i 0 "$TARGET"
             ;;
         msdos|fat|vfat)
             truncate -s ${SIZE_KB}K $TARGET
@@ -174,8 +185,8 @@ mkimage_auto_sized()
     echo "Making $TARGET from $SRC_DIR (auto sized)"
 
     # Apparent size and maxium alignment(file_count * block_size)
-    SIZE_KB="$(($(du --apparent-size -sk $SRC_DIR | cut -f 1) + \
-        $(find $SRC_DIR | wc -l) * 4))"
+    SIZE_KB="$(($(du --apparent-size -sk "$SRC_DIR" | cut -f 1) + \
+        $(find "$SRC_DIR" | wc -l) * 4))"
     SIZE_KB="$((SIZE_KB + $SIZE_KB * 10 / 100))" # Start with extra 10%
     MAX_RETRY=20
     RETRY=0
@@ -230,7 +241,7 @@ mk_ubi_image()
         -v $UBINIZE_CFG
 }
 
-rm -rf $TARGET
+rm -f -- "$TARGET" || exit 1
 case $FS_TYPE in
     ext[234]|msdos|fat|vfat|ntfs|btrfs|f2fs|ubi|ubifs)
         if [ $SIZE_KB -eq 0 ]; then
