@@ -15,6 +15,11 @@ OVERLAY_DIR="$(dirname "$(realpath "$0")")"
 
 message "Installing fstrim service to $TARGET_DIR..."
 
+if [ "$RK_BUILDROOT_BASE_CFG" = rk3506_pgs ] && [ -x "$TARGET_DIR/etc/init.d/S33pgs-late" ]; then
+	install -D -m 0755 "$OVERLAY_DIR/pgs-fstrim" "$TARGET_DIR/etc/init.d/S99fstrim"
+	exit 0
+fi
+
 cp -f "$OVERLAY_DIR/S99fstrim" "$RK_OUTDIR/"
 sed -i "s/\(INTERVAL=\).*/\1$RK_ROOTFS_FSTRIM_INTERVAL/" "$RK_OUTDIR/S99fstrim"
 

@@ -1,0 +1,57 @@
+#!/bin/sh
+# Trim each writable ext4 filesystem once, never its bind mounts, tmpfs or
+# removable drives. Delay the first run so startup and resizing finish first.
+pidfile=/run/pgs-fstrim.pid
+
+running() {
+    [ -s "$pidfile" ] && read -r pid < "$pidfile" || return 1
+    case "$pid" in ''|*[!0-9]*|0|1) return 1 ;; esac
+    [ -r "/proc/$pid/cmdline" ] &&
+        tr '\000' '\n' < "/proc/$pid/cmdline" | grep -Fxq "$0"
+}
+
+worker() {
+    trap 'if [ -n "$timer" ]; then kill "$timer" 2>/dev/null; fi; exit 0' TERM INT
+    interval=300
+    while :; do
+        sleep "$interval" &
+        timer=$!
+        wait "$timer"
+        timer=
+        for path in / /userdata; do
+            grep -q " $path ext4 rw[, ]" /proc/mounts || continue
+            /sbin/fstrim "$path" || logger -t pgs-fstrim "Discard unavailable: $path"
+        done
+        interval=86400
+    done
+}
+
+start() {
+    running && return 0
+    "$0" worker 9>&- </dev/null >/dev/null 2>&1 &
+    echo "$!" > "$pidfile"
+}
+
+stop() {
+    if running; then
+        kill "$pid" || return 1
+        tries=0
+        while running; do
+            tries=$((tries + 1))
+            [ "$tries" -le 50 ] || return 1
+            sleep 0.1
+        done
+    fi
+    rm -f "$pidfile"
+}
+
+if [ "$1" = worker ]; then worker; exit; fi
+exec 9>/run/pgs-fstrim.lock
+flock 9
+case "$1" in
+    start) start ;;
+    stop) stop ;;
+    restart|reload|force-reload) stop && start ;;
+    status) running ;;
+    *) echo "Usage: $0 {start|stop|restart|status}" >&2; exit 1 ;;
+esac

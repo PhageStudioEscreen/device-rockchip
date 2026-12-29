@@ -27,6 +27,7 @@ $RK_RSYNC "$OVERLAY_DIR/usr" "$OVERLAY_DIR/etc" "$TARGET_DIR/"
 # target, after Buildroot has staged its own input-event-daemon sample.
 # Leave non-EScreen images and the independent power key hooks untouched.
 if [ -x "$TARGET_DIR/usr/sbin/pgs-settingsd" ]; then
+    sed -i -E '/^RADIO:0[[:space:]]*=[[:space:]]*ifconfig wlan0 down[[:space:]]*$/d' "$TARGET_DIR/etc/input-event-daemon.conf"
     sed -i -E '/=[[:space:]]*vbetool[[:space:]]+dpms[[:space:]]+(on|off)[[:space:]]*$/d' \
         "$TARGET_DIR/etc/input-event-daemon.conf"
 fi
