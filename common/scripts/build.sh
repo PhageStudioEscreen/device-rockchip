@@ -317,12 +317,8 @@ run_hooks()
 			# Ignore unrelated hooks
 			hook_check "$hook" "$1" "$2" || continue
 
-			if ! "$hook" $@; then
-				HOOK_RET=$?
-				err_handler $HOOK_RET \
-					"${FUNCNAME[0]} $*" "$hook $*"
-				exit $HOOK_RET
-			fi
+			# Capture the hook's status, not the success of a negated test.
+			"$hook" "$@" || err_handler "$?" "${FUNCNAME[0]} $*" "$hook $*"
 		done
 	done
 }
