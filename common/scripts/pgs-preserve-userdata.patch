@@ -14,7 +14,14 @@
 +		return 1
 +	fi
 +	message "Fallback to format resize"
-@@ -530 +538 @@
+@@ -399 +407,5 @@
+-			FSCK="fsck.$FSTYPE -y"
++			if [ "$MOUNT_POINT" = /userdata ]; then
++				FSCK="fsck.$FSTYPE -p"
++			else
++				FSCK="fsck.$FSTYPE -y"
++			fi
+@@ -530 +542 @@
 -	check_tool "$FSCK" $FSCK_CONFIG || return
 +	check_tool "$FSCK" $FSCK_CONFIG || return 8
 --- mount-helper
