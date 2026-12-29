@@ -5,8 +5,16 @@ TARGET_DIR="$1"
 
 OVERLAY_DIR="$(dirname "$(realpath "$0")")"
 
+# The PGS board configures the gadget itself. Keep its config, but
+# remove the SDK's parallel boot and udev entry points on incremental builds.
+usb_config=.usb_config
+if [ "$RK_BUILDROOT_BASE_CFG" = rk3506_pgs ] && [ -x "$TARGET_DIR/etc/init.d/S45usbconfig" ]; then
+	usb_config=
+	rm -f "$TARGET_DIR/usr/lib/udev/rules.d/61-usbdevice.rules"
+fi
+
 find "$TARGET_DIR/etc" "$TARGET_DIR/lib" "$TARGET_DIR/usr/bin" \
-	-name "*usbdevice*" -print0 -o -name ".usb_config" -print0 \
+	-name "*usbdevice*" -print0 -o -name "$usb_config" -print0 \
 	-o -name "android-tools-adbd*" -print0 \
 	-o -name "android-gadget*" -print0 \
 	-o -name "adbd.sh" -print0 2>/dev/null | xargs -0 rm -rf
@@ -140,6 +148,13 @@ cd "$RK_SDK_DIR"
 
 mkdir -p "$TARGET_DIR/etc" "$TARGET_DIR/lib" "$TARGET_DIR/usr/bin" \
 	"$TARGET_DIR/usr/lib"
+
+if [ -z "$usb_config" ]; then
+	message "PGS: retain S45usbconfig as the only gadget manager"
+	mkdir -p "$TARGET_DIR/etc/profile.d"
+	install_adbd
+	exit 0
+fi
 
 message "USB gadget functions: $(usb_funcs)"
 mkdir -p "$TARGET_DIR/etc/profile.d"

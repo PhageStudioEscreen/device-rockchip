@@ -36,6 +36,12 @@ message "Installing $DISK_HELPER_TYPE service..."
 install -m 0755 external/rkscript/$DISK_HELPER_TYPE-helper \
 	"$TARGET_DIR/usr/bin/"
 
+# Keep the vendor helper unchanged for non-PGS products. Fail the image
+# build if a future SDK changes the code around our data-preservation guards.
+if [ "$RK_BUILDROOT_BASE_CFG" = rk3506_pgs ] && [ "$DISK_HELPER_TYPE" = mount ]; then
+	patch -d "$TARGET_DIR/usr/bin" -p0 --batch --fuzz=0 < "$RK_COMMON_DIR/scripts/pgs-preserve-userdata.patch"
+fi
+
 SCRIPT=$(ls external/rkscript/ | grep ${DISK_HELPER_TYPE}all.sh)
 
 install_busybox_service external/rkscript/$SCRIPT

@@ -1,0 +1,31 @@
+--- disk-helper
++++ disk-helper
+@@ -200 +200,5 @@
+-	message "Formatting $DEV($FSTYPE)"
++	if [ "$MOUNT_POINT" = /userdata ]; then
++		message "Refusing to format user storage"
++		return 1
++	fi
++	message "Formatting $DEV($FSTYPE)"
+@@ -349 +353,5 @@
+-	message "Fallback to format resize"
++	if [ "$MOUNT_POINT" = /userdata ]; then
++		message "Failed to resize userdata; keeping existing filesystem"
++		return 1
++	fi
++	message "Fallback to format resize"
+@@ -530 +538 @@
+-	check_tool "$FSCK" $FSCK_CONFIG || return
++	check_tool "$FSCK" $FSCK_CONFIG || return 8
+--- mount-helper
++++ mount-helper
+@@ -36 +36,8 @@
+-	check_part
++	check_part || {
++		result=$?
++		# Only e2fsck status 1 (errors corrected) permits a normal mount.
++		if [ "$MOUNT_POINT" = /userdata ] && [ "$result" -ne 1 ]; then
++			message "userdata check failed ($result); skipping mount"
++			return 1
++		fi
++	}
